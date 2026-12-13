@@ -1,9 +1,10 @@
-import { asyncHandler } from "../middlewares/asyncHandler.js";
+import mongoose from "mongoose";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
-import { User } from "../models/user.model.js";
+import { User } from "../models/user.models.js";
 import { uploadCloudinary } from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
-import { jwt } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
 const generateAccessAndRefreshToken = async (userId) => {
   try {
@@ -177,7 +178,7 @@ const RefreshAccessToken = asyncHandler(async (req, res) => {
 
 const logoutUser = asyncHandler(async (req, res) => {
   await User.findByIdAndUpdate(
-    req.User._id,
+    req.user._id,
     {
       $set: {
         refreshToken: "" || undefined,
@@ -201,7 +202,7 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
 
   const user = await User.findById(req.user?._id);
 
-  const isPasswordValid = user.isPasswordCorrect(oldPassword);
+  const isPasswordValid = await user?.isPasswordCorrect(oldPassword);
 
   if (!isPasswordValid) {
     throw new ApiError(401, "old password is incorrect");

@@ -3,21 +3,19 @@ import {
   registerUser,
   logoutUser,
   loginUser,
-  refreshAccessToken,
+  RefreshAccessToken,
   changeCurrentPassword,
   getCurrentUser,
-  getUserChannelProfile,
-  getUserChannelProfile,
   updateAccountDetails,
   updateUserAvatar,
   updateUserCoverImage,
   getWatchHistory
 } from "../controllers/user.controllers.js";
-import { Upload } from "./middlewares/multer.middleware.js";
+import { upload } from "../middlewares/multer.middlewares.js";
 import { verifyJWT } from "../middlewares/auth.middlewares.js";
 const router = Router();
 router.route("/register").post(
-  Upload.fields([
+  upload.fields([
     { name: "avatar", maxCount: 1 },
     {
       name: "coverImage",
@@ -27,10 +25,10 @@ router.route("/register").post(
   registerUser
 );
 router.route("/login").post(loginUser);
-router.route("/refreshAccessToken").post(refreshAccessToken);
+router.route("/refreshAccessToken").post(RefreshAccessToken);
 
 router.route("/logout").post(verifyJWT, logoutUser);
-router.route("/change-password").post(changeCurrentPassword)
+router.route("/change-password").post(verifyJWT, changeCurrentPassword)
 router.route("/current-user").post(verifyJWT,getCurrentUser)
 
 

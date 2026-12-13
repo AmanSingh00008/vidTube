@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { User } from "../models/user.models.js";
 
@@ -11,20 +12,23 @@ export const verifyJWT = asyncHandler(async (req, _, next) => {
     throw new ApiError(401, "Unauthorized");
   }
 
+  let decodedToken;
   try {
-    const decodedToken = jwt.verify(Token, process.env.ACCESS_TOKEN_SECRET);
-
-    await User.findById().select("-password -refreshToken");
-
-    if (!User) {
-      throw new ApiError(401, "Unauthorized");
-    }
-
-    req.User = User;
-
-    next();
-  } catch (error) {
-    throw new ApiError(401, error?.message || "invalid access Token");
+    decodedToken = jwt.verify(Token, process.env.ACCESS_TOKEN_SECRET);
+  } catch {
+    throw new ApiError(401, "Invalid access token");
   }
-});
 
+  if (typeof decodedToken?._id !== "string" || !/^[a-f\d]{24}$/i.test(decodedToken._id)) {
+    throw new ApiError(401, "Invalid access token");
+  }
+
+  const user = await User.findById(decodedToken._id).select("-password -refreshToken");
+
+  if (!user) {
+    throw new ApiError(401, "Unauthorized");
+  }
+
+  req.user = user;
+  next();
+});

@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import { errorHandler } from './middlewares/error.middlewares.js';
 const app = express();
 app.use(cookieParser());
 app.use(cors({

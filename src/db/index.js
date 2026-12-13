@@ -1,16 +1,16 @@
-import mongoose from 'mongoose';
-import {DB_NAME} from '../constants.js'
+import mongoose from "mongoose";
+import { DB_NAME } from "../constants.js";
 
+const connectDB = () => {
+  const uri = process.env.MONGO_URI?.trim();
+  if (!uri) {
+    throw new Error("Set MONGO_URI before starting vidTube.");
+  }
 
-const connectDB = async () => {
-    try {
-    const connectionInstance = await mongoose.connect(`${process.env.MONGO_URI}/n${DB_NAME}`);
-
-    console.log( `$/n MongoDB connected ! DB host:${connectionInstance.connection.host}` )
-    } catch (error) {
-        console.error('Error connecting to MongoDB:', error);
-        process.exit(1);
-    }
+  return mongoose.connect(uri, {
+    dbName: process.env.MONGO_DB_NAME || DB_NAME,
+    serverSelectionTimeoutMS: 8000,
+  });
 };
 
-export default connectDB; 
+export default connectDB;

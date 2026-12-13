@@ -1,2 +1,43 @@
 # vidTube
-Backend API for a YouTube-inspired video sharing platform built with the MERN stack, featuring JWT authentication, video uploads, comments, likes, subscriptions, playlists, and user management.
+
+An Express and MongoDB backend in progress for a YouTube-inspired video sharing platform.
+
+## Run locally
+
+Use Node.js 22 or newer and an accessible MongoDB instance.
+
+```sh
+npm ci
+cp .env.example .env
+npm start
+```
+
+Set `MONGO_URI` in the repository-root `.env` to connect to your MongoDB
+server. `MONGO_DB_NAME` selects the database and defaults to `vidTube`. The
+API listens on `PORT` (default `4000`) after connecting to MongoDB. Set
+`CORS_ORIGIN` to your browser client's origin. Use your own token secrets for
+local authentication work, and never commit the `.env` file.
+
+```sh
+curl --fail http://localhost:4000/api/v1/healthcheck
+```
+
+The health endpoint confirms that Express can respond. It does not probe
+MongoDB after startup.
+
+## Smoke tests
+
+```sh
+npm test
+```
+
+The tests start the app on an ephemeral loopback port. They cover the health
+response, unknown routes, missing login fields and a signed-out account request.
+They do not require MongoDB, Cloudinary, or credentials.
+
+## Project status
+
+The app currently mounts health and account routes. Video, comment, reaction,
+subscription and playlist code exists, but those routers are not integrated
+into the startup app. Database-backed account workflows and remote uploads
+are not covered by the smoke tests. This is not a deployment guide.

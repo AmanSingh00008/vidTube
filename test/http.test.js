@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { after, before, test } from "node:test";
+import { app } from "../src/app.js";
+
+let server;
+let base;
+
+before(async () => {
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  if (server?.listening) {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+});
+
+test("health check returns the success envelope", async () => {
+  const response = await fetch(`${base}/api/v1/healthcheck`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    statusCode: 200,
+    success: true,
+    data: "OK",
+    message: "Health check passed",
+  });
+});
+
+test("an unknown API route returns a JSON 404", async () => {
+  const response = await fetch(`${base}/api/v1/not-found`);
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), {
+    statusCode: 404,
+    success: false,
+    data: null,
+    message: "Route not found",
+    errors: [],
+  });
+});
+
+test("login without required fields returns a validation response", async () => {
+  const response = await fetch(`${base}/api/v1/users/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  assert.equal(response.status, 400);
+  const body = await response.json();
+  assert.equal(body.message, "Email and password are required");
+  assert.equal(body.success, false);
+});
+
+test("current-user requires sign-in", async () => {
+  const response = await fetch(`${base}/api/v1/users/current-user`, { method: "POST" });
+  assert.equal(response.status, 401);
+  const body = await response.json();
+  assert.equal(body.message, "Unauthorized");
+  assert.equal(body.success, false);
+});

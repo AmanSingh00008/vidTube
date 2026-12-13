@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { errorHandler } from './middlewares/error.middlewares.js';
+import { ApiError } from './utils/ApiError.js';
 const app = express();
 app.use(cookieParser());
 app.use(cors({
@@ -23,5 +24,6 @@ import userRouter from './routes/user.routes.js';
 
 app.use("/api/v1/healthcheck", healthcheckRouter)
 app.use("/api/v1/users", userRouter)
-app.use(errorHandler) // error handler middleware
+app.use((_req, _res, next) => next(new ApiError(404, "Route not found")));
+app.use(errorHandler);
 export { app };

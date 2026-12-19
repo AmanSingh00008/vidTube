@@ -23,6 +23,7 @@ after(async () => {
 test("health check returns the success envelope", async () => {
   const response = await fetch(`${base}/api/v1/healthcheck`);
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), {
     statusCode: 200,
     success: true,

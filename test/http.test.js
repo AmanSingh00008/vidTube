@@ -63,3 +63,15 @@ test("current-user requires sign-in", async () => {
   assert.equal(body.message, "Unauthorized");
   assert.equal(body.success, false);
 });
+
+test("HTTP parsers return actionable JSON for malformed and oversized bodies", async () => {
+  const post = (body) => fetch(`${base}/api/v1/users/login`, {
+    method: "POST", headers: { "content-type": "application/json" }, body,
+  });
+  const malformed = await post("{");
+  assert.equal(malformed.status, 400);
+  assert.equal((await malformed.json()).message, "Request body is not valid JSON");
+  const oversized = await post(JSON.stringify({ padding: "x".repeat(17 * 1024) }));
+  assert.equal(oversized.status, 413);
+  assert.equal((await oversized.json()).message, "Request body is too large");
+});

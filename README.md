@@ -23,7 +23,9 @@ curl --fail http://localhost:4000/api/v1/healthcheck
 ```
 
 The health endpoint confirms that Express can respond. It does not probe
-MongoDB after startup.
+MongoDB after startup. Use `GET /api/v1/healthcheck/ready` to check Mongoose’s
+current connection state (200 connected, 503 otherwise). This is not an active
+database ping; both probes use `Cache-Control: no-store`.
 
 ## Smoke tests
 

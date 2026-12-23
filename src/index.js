@@ -3,13 +3,15 @@ import mongoose from "mongoose";
 import connectDB from "./db/index.js";
 import { app } from "./app.js";
 
+import { databaseOptions } from "./utils/dbOptions.js";
 import { readStartupConfig } from "./utils/startupConfig.js";
 
 async function start() {
   const { port } = readStartupConfig();
 
+  const options = databaseOptions();
   try {
-    await connectDB();
+    await connectDB(options);
   } catch {
     throw new Error("MongoDB connection failed. Check MONGO_URI and server availability.");
   }

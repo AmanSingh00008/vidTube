@@ -1,16 +1,13 @@
 import mongoose from "mongoose";
-import { DB_NAME } from "../constants.js";
+import { databaseOptions } from "../utils/dbOptions.js";
 
-const connectDB = () => {
+const connectDB = (options = databaseOptions()) => {
   const uri = process.env.MONGO_URI?.trim();
   if (!uri) {
     throw new Error("Set MONGO_URI before starting vidTube.");
   }
 
-  return mongoose.connect(uri, {
-    dbName: process.env.MONGO_DB_NAME || DB_NAME,
-    serverSelectionTimeoutMS: 8000,
-  });
+  return mongoose.connect(uri, options);
 };
 
 export default connectDB;

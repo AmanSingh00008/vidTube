@@ -51,3 +51,5 @@ unexpected 500 errors without the request body or token values.
 
 On SIGTERM or SIGINT, vidTube drains HTTP requests (ten-second grace period)
 and disconnects from MongoDB.
+
+HTTP receive timeouts are explicit: 15 seconds for headers, 300 seconds for the complete request, and 5 seconds of idle keep-alive time. These are transport receive limits, not application execution deadlines.

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import connectDB from "./db/index.js";
 import { app } from "./app.js";
 
+import { configureHttpServer } from "./utils/httpServer.js";
 import { installShutdown } from "./utils/shutdown.js";
 import { databaseOptions } from "./utils/dbOptions.js";
 import { readStartupConfig } from "./utils/startupConfig.js";
@@ -18,7 +19,7 @@ async function start() {
   }
 
   const server = await new Promise((resolve, reject) => {
-    const listener = app.listen(port);
+    const listener = configureHttpServer(app.listen(port));
     const onError = () => {
       listener.off("listening", onListening);
       reject(new Error(`Could not listen on port ${port}.`));

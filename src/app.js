@@ -1,12 +1,13 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import { requestId } from './middlewares/requestId.js';
 import { apiHeaders } from './middlewares/apiHeaders.js';
 import { errorHandler } from './middlewares/error.middlewares.js';
 import { ApiError } from './utils/ApiError.js';
 const app = express();
 app.disable("x-powered-by");
-app.use("/api", apiHeaders);
+app.use("/api", apiHeaders, requestId);
 app.use(cookieParser());
 app.use(cors({
     origin: process.env.CORS_ORIGIN,

@@ -28,6 +28,9 @@ const errorHandler = (error, _req, res, next) => {
         message = "Invalid upload";
     }
 
+    if (statusCode === 500) {
+        console.error(JSON.stringify({ event: "request_failed", requestId: _req.requestId }));
+    }
     return res.status(statusCode).json({ statusCode, message, success: false, data: null, errors });
 };
 

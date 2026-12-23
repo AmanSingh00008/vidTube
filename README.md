@@ -43,3 +43,6 @@ The app currently mounts health and account routes. Video, comment, reaction,
 subscription and playlist code exists, but those routers are not integrated
 into the startup app. Database-backed account workflows and remote uploads
 are not covered by the smoke tests. This is not a deployment guide.
+
+API responses carry a server-generated `X-Request-Id`, which is logged for
+unexpected 500 errors without the request body or token values.

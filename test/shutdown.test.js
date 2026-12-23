@@ -1,0 +1,27 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { EventEmitter, once } from "node:events";
+import { installShutdown } from "../src/utils/shutdown.js";
+test("shutdown stops a real HTTP listener and is idempotent", async () => {
+  const server = http.createServer((_req,res) => res.end("ok")).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  let calls = 0;
+  const signals = new EventEmitter();
+  const close = installShutdown(server, async () => { calls++; assert.equal(server.listening, false); }, { signals });
+  const first = close();
+  assert.equal(close(), first);
+  await first;
+  assert.equal(calls, 1);
+  assert.equal(signals.listenerCount("SIGINT"), 0);
+  assert.equal(signals.listenerCount("SIGTERM"), 0);
+});
+test("shutdown reports a disconnect failure instead of hiding it", async () => {
+  const failures = [];
+  const server = { close: cb => cb() };
+  const close = installShutdown(server, async () => { throw new Error("disconnect failed"); }, {
+    signals: new EventEmitter(), onFailure: error => failures.push(error.message),
+  });
+  await close();
+  assert.deepEqual(failures, ["disconnect failed"]);
+});

@@ -48,3 +48,6 @@ are not covered by the smoke tests. This is not a deployment guide.
 
 API responses carry a server-generated `X-Request-Id`, which is logged for
 unexpected 500 errors without the request body or token values.
+
+On SIGTERM or SIGINT, vidTube drains HTTP requests (ten-second grace period)
+and disconnects from MongoDB.

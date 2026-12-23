@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import connectDB from "./db/index.js";
 import { app } from "./app.js";
 
+import { installShutdown } from "./utils/shutdown.js";
 import { databaseOptions } from "./utils/dbOptions.js";
 import { readStartupConfig } from "./utils/startupConfig.js";
 
@@ -16,10 +17,20 @@ async function start() {
     throw new Error("MongoDB connection failed. Check MONGO_URI and server availability.");
   }
 
-  await new Promise((resolve, reject) => {
-    const server = app.listen(port, resolve);
-    server.once("error", () => reject(new Error(`Could not listen on port ${port}.`)));
+  const server = await new Promise((resolve, reject) => {
+    const listener = app.listen(port);
+    const onError = () => {
+      listener.off("listening", onListening);
+      reject(new Error(`Could not listen on port ${port}.`));
+    };
+    const onListening = () => {
+      listener.off("error", onError);
+      resolve(listener);
+    };
+    listener.once("listening", onListening);
+    listener.once("error", onError);
   });
+  installShutdown(server, () => mongoose.disconnect());
   console.log(`vidTube API listening on port ${port}.`);
 }
 

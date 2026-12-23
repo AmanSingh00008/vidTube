@@ -3,19 +3,10 @@ import mongoose from "mongoose";
 import connectDB from "./db/index.js";
 import { app } from "./app.js";
 
-function readPort(value = "4000") {
-  const port = Number(value);
-  if (!/^\d+$/.test(value) || !Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error("PORT must be an integer from 1 to 65535.");
-  }
-  return port;
-}
+import { readStartupConfig } from "./utils/startupConfig.js";
 
 async function start() {
-  const port = readPort(process.env.PORT);
-  if (!process.env.MONGO_URI?.trim()) {
-    throw new Error("Set MONGO_URI before starting vidTube.");
-  }
+  const { port } = readStartupConfig();
 
   try {
     await connectDB();

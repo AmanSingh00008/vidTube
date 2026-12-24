@@ -1,3 +1,4 @@
+import { logRequestFailure } from "../utils/requestFailure.js";
 import mongoose from "mongoose";
 import { ApiError } from "../utils/ApiError.js";
 
@@ -29,7 +30,7 @@ const errorHandler = (error, _req, res, next) => {
     }
 
     if (statusCode === 500) {
-        console.error(JSON.stringify({ event: "request_failed", requestId: _req.requestId }));
+        logRequestFailure(_req.requestId);
     }
     return res.status(statusCode).json({ statusCode, message, success: false, data: null, errors });
 };

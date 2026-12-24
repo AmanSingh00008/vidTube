@@ -5,6 +5,7 @@ const errors = new Map([
     ["charset.unsupported", [415, "Unsupported request body encoding or charset"]],
     ["request.aborted", [400, "Request body was interrupted"]],
     ["request.size.invalid", [400, "Request body length is invalid"]],
+    ["querystring.parse.rangeError", [400, "Request parameters are nested too deeply"]],
     ["parameters.too.many", [413, "Too many request parameters"]],
 ]);
 function parserError(error) {

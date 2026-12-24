@@ -19,3 +19,9 @@ test("unknown and server failures are left for the generic error handler", () =>
     assert.equal(parserError(error), null);
   }
 });
+
+test("nested form depth failures have a clear redacted response", () => {
+  assert.deepEqual(parserError({ type: "querystring.parse.rangeError", status: 400, expose: true, message: "private form internals" }), {
+    statusCode: 400, message: "Request parameters are nested too deeply",
+  });
+});

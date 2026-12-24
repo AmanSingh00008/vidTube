@@ -25,3 +25,15 @@ test("shutdown reports a disconnect failure instead of hiding it", async () => {
   await close();
   assert.deepEqual(failures, ["disconnect failed"]);
 });
+
+test("shutdown of an already closed HTTP server still disconnects without a false failure", async () => {
+  const server = http.createServer();
+  const failures = [];
+  let calls = 0;
+  const signals = new EventEmitter();
+  const close = installShutdown(server, async () => { calls++; }, { signals, onFailure: error => failures.push(error.code) });
+  await close();
+  assert.equal(calls, 1);
+  assert.deepEqual(failures, []);
+  assert.equal(signals.listenerCount("SIGINT"), 0);
+});

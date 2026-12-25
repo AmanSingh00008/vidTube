@@ -19,3 +19,17 @@ test("the wrapper preserves requests, responses and returned results", async () 
   })(req, res, () => assert.fail("next not expected"));
   assert.equal(result, "done");
 });
+
+test("rejected primitives never become successful Express routing signals", async () => {
+  for (const rejected of [undefined, null, false, 0, "", "route", "router", "private failure", 42]) {
+    const received = [];
+    await asyncHandler(() => Promise.reject(rejected))({}, {}, error => received.push(error));
+    assert.equal(received.length, 1);
+    assert.ok(received[0] instanceof Error);
+    assert.equal(received[0].message, "Request handler failed");
+  }
+});
+test("status-bearing object rejections remain available to error handling middleware", async () => {
+  const error = { statusCode: 422 };
+  await asyncHandler(async () => { throw error; })({}, {}, received => assert.equal(received, error));
+});

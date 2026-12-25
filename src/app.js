@@ -6,6 +6,8 @@ import { requestId } from './middlewares/requestId.js';
 import { apiHeaders } from './middlewares/apiHeaders.js';
 import { errorHandler } from './middlewares/error.middlewares.js';
 import { ApiError } from './utils/ApiError.js';
+import healthcheckRouter from './routes/healthcheck.routes.js';
+import userRouter from './routes/user.routes.js';
 const app = express();
 app.disable("x-powered-by");
 app.use("/api", apiHeaders, requestId, createResponseTiming());
@@ -15,19 +17,16 @@ app.use(cors({
     credentials: true
 }));
 
+// Probes do not consume request bodies. Reject unsupported probe methods
+// before a body parser can return an unrelated malformed-body error.
+app.use("/api/v1/healthcheck", healthcheckRouter);
+
 // common middlewares
 app.use(express.json({limit: '16kb'}));
 app.use(express.urlencoded({extended: true, limit: '16kb'}));
 app.use(express.static('public'));
 
-// import routes
-import healthcheckRouter from './routes/healthcheck.routes.js';
-
-import userRouter from './routes/user.routes.js';
-
-// routes
-
-app.use("/api/v1/healthcheck", healthcheckRouter)
+// Account routes are mounted after body parsers.
 app.use("/api/v1/users", userRouter)
 app.use((_req, _res, next) => next(new ApiError(404, "Route not found")));
 app.use(errorHandler);

@@ -75,3 +75,21 @@ test("HTTP parsers return actionable JSON for malformed and oversized bodies", a
   assert.equal(oversized.status, 413);
   assert.equal((await oversized.json()).message, "Request body is too large");
 });
+
+
+test("health probes support HEAD and reject malformed unsupported methods before parsing", async () => {
+  const head = await fetch(`${base}/api/v1/healthcheck`, { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("cache-control"), "no-store");
+  assert.equal(await head.text(), "");
+
+  for (const path of ["/api/v1/healthcheck", "/api/v1/healthcheck/ready"]) {
+    const response = await fetch(`${base}${path}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{",
+    });
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get("allow"), "GET, HEAD");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal((await response.json()).message, "Method not allowed");
+  }
+});

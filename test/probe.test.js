@@ -7,9 +7,9 @@ test("readiness dynamically reports connection and cache policy", () => {
   const retryHeaders = [];
   const handler = readinessProbe(() => connected);
   const res = {
-    set(name, value) { if (name === "Retry-After") retryHeaders.push(value); else { assert.equal(name, "Cache-Control"); assert.equal(value, "no-store"); } return this; },
+    set(name, value) { if (name === "Retry-After") retryHeaders.push(value); else if (name === "Cache-Control") assert.equal(value, "no-store"); else assert.ok(["Content-Type", "Content-Length"].includes(name)); return this; },
     status(code) { this.code = code; return this; },
-    json(body) { responses.push({ code: this.code, ...body }); return this; },
+    end(body) { responses.push({ code: this.code, ...JSON.parse(body) }); return this; },
   };
   handler({}, res);
   connected = true;

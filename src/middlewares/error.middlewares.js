@@ -12,6 +12,7 @@ const errorHandler = (error, _req, res, next) => {
     let errors = [];
 
     const parserFailure = parserError(error);
+    const clientStatus = error?.status ?? error?.statusCode;
     if (error instanceof ApiError &&
         Number.isInteger(error.statusCode) &&
         error.statusCode >= 400 && error.statusCode < 500) {
@@ -27,6 +28,10 @@ const errorHandler = (error, _req, res, next) => {
     } else if (error?.name === "MulterError") {
         statusCode = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
         message = "Invalid upload";
+    } else if (Number.isInteger(clientStatus) && clientStatus >= 400 && clientStatus < 500) {
+        // Preserve middleware HTTP status without leaking untrusted error text.
+        statusCode = clientStatus;
+        message = "Request could not be processed";
     }
 
     if (statusCode === 500) {

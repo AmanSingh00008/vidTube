@@ -1,11 +1,11 @@
-import { logRequestFailure } from "../utils/requestFailure.js";
+import { logRequestFailure, closeFailedResponse } from "../utils/requestFailure.js";
 import mongoose from "mongoose";
 import { ApiError } from "../utils/ApiError.js";
 
 import { parserError } from "../utils/parserError.js";
 
 const errorHandler = (error, _req, res, next) => {
-    if (res.headersSent) return next(error);
+    if (res.headersSent) return closeFailedResponse(_req, res);
 
     let statusCode = 500;
     let message = "Internal Server Error";

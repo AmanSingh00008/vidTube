@@ -46,7 +46,7 @@ subscription and playlist code exists, but those routers are not integrated
 into the startup app. Database-backed account workflows and remote uploads
 are not covered by the smoke tests. This is not a deployment guide.
 
-API responses carry a server-generated `X-Request-Id`, which is logged for
+Responses under `/api` handled by Express carry a server-generated `X-Request-Id`, which is logged for
 unexpected 500 errors without the request body or token values.
 
 On SIGTERM or SIGINT, vidTube drains HTTP requests (ten-second grace period)
@@ -55,3 +55,8 @@ and disconnects from MongoDB.
 HTTP receive timeouts are explicit: 15 seconds for headers, 300 seconds for the complete request, and 5 seconds of idle keep-alive time. Node checks incomplete connections every second so receive deadlines are enforced on a shorter sweep than its default 30 seconds. These are transport receive limits, not application execution deadlines.
 
 The API logs requests taking at least one second and premature response closes as structured events with request ID and duration. Logs omit URLs, headers, cookies, and request bodies.
+
+Requests rejected by the HTTP server before they reach Express (for example,
+partial headers that time out) cannot receive an application request ID or
+produce an application timing event. The HTTP regression suite also exercises
+correlation of completed and interrupted responses over real sockets.

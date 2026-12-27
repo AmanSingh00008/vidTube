@@ -1,7 +1,7 @@
+import { safeDiagnostic } from "./safeDiagnostic.js";
 // A broken diagnostics sink must never prevent the JSON error response.
 function logRequestFailure(requestId, log = console.error) {
-  try { log(JSON.stringify({ event: "request_failed", requestId })); }
-  catch { /* Preserve the request's original failure response. */ }
+  safeDiagnostic(log, { event: "request_failed", requestId });
 }
 // A partial HTTP response cannot be replaced by a JSON error envelope.
 // Close it without forwarding the original error to the framework's stack logger.

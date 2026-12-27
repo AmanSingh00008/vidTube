@@ -54,3 +54,18 @@ test("late diagnostics leave completed or already-destroyed responses alone", ()
   closeFailedResponse(req, { destroy: () => { closed = true; } }, () => { throw new Error("sink unavailable"); });
   assert.equal(closed, true);
 });
+
+
+test("rejected async log writes cannot delay closing a failed response", async () => {
+  let closed = false;
+  let logged;
+  const result = closeFailedResponse({ requestId: "async" }, { destroy() { closed = true; } }, async line => {
+    logged = JSON.parse(line);
+    throw new Error("remote sink unavailable");
+  });
+  assert.equal(result, undefined);
+  assert.equal(closed, true);
+  assert.deepEqual(logged, { event: "request_failed", requestId: "async" });
+  // Give Node an event-loop turn to surface any unhandled rejection.
+  await new Promise(resolve => setImmediate(resolve));
+});

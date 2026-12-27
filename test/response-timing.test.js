@@ -37,3 +37,22 @@ test("a broken diagnostic sink cannot crash a finished response", () => {
   assert.equal(res.listenerCount("close"), 0);
   assert.equal(res.listenerCount("finish"), 0);
 });
+
+
+test("a rejected asynchronous diagnostic write does not leak a rejection or duplicate logs", async () => {
+  let count = 0;
+  const res = new EventEmitter();
+  res.statusCode = 200;
+  let time = 0;
+  createResponseTiming({ now: () => time, log: async () => {
+    count += 1;
+    throw new Error("remote sink unavailable");
+  } })({ requestId: "async" }, res, () => {});
+  time = 2000;
+  res.emit("finish");
+  res.emit("close");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(count, 1);
+  assert.equal(res.listenerCount("close"), 0);
+  assert.equal(res.listenerCount("finish"), 0);
+});

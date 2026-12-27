@@ -1,3 +1,4 @@
+import { safeDiagnostic } from "../utils/safeDiagnostic.js";
 import { performance } from "node:perf_hooks";
 function createResponseTiming({ now = () => performance.now(), log = console.warn, slowMs = 1000 } = {}) {
   return (req, res, next) => {
@@ -11,12 +12,12 @@ function createResponseTiming({ now = () => performance.now(), log = console.war
       const durationMs = Math.max(0, Math.round(now() - start));
       if (!aborted && durationMs < slowMs) return;
       // Never include URLs, headers, cookies or request bodies.
-      try { log(JSON.stringify({
+      safeDiagnostic(log, {
         event: aborted ? "request_aborted" : "request_slow",
         requestId: req.requestId,
         durationMs,
         ...(aborted ? {} : { status: res.statusCode }),
-      })); } catch { /* Diagnostic sink failures must not interrupt request completion. */ }
+      });
     }
     function onFinish() { complete(false); }
     function onClose() { complete(!res.writableFinished); }

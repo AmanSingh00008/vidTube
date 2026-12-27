@@ -6,8 +6,14 @@ function databaseOptions(env = process.env) {
       !Number.isSafeInteger(timeout) || timeout < 1000 || timeout > 60000) {
     throw new Error("MONGO_CONNECT_TIMEOUT_MS must be an integer from 1000 to 60000.");
   }
+  const dbName = env.MONGO_DB_NAME === undefined ? DB_NAME : env.MONGO_DB_NAME;
+  // Explicit empty or whitespace-containing names should fail instead of
+  // selecting an unintended database or deferring to a driver error.
+  if (typeof dbName !== "string" || !dbName || /\s/.test(dbName)) {
+    throw new Error("MONGO_DB_NAME must be a non-empty name without whitespace.");
+  }
   return {
-    dbName: env.MONGO_DB_NAME || DB_NAME,
+    dbName,
     serverSelectionTimeoutMS: timeout,
   };
 }

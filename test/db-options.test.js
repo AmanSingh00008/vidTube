@@ -12,3 +12,10 @@ test("invalid and unbounded timeouts are rejected before connecting", () => {
     assert.throws(() => databaseOptions({ MONGO_CONNECT_TIMEOUT_MS: value }), /MONGO_CONNECT_TIMEOUT_MS/);
   }
 });
+
+test("an explicitly blank or whitespace-containing database name is rejected before connecting", () => {
+  for (const MONGO_DB_NAME of ["", "  ", " dev", "dev ", "my db", "dev\n", null]) {
+    assert.throws(() => databaseOptions({ MONGO_DB_NAME }), /MONGO_DB_NAME/);
+  }
+  assert.equal(databaseOptions({ MONGO_DB_NAME: "dev-db_2" }).dbName, "dev-db_2");
+});

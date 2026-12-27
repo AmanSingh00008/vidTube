@@ -13,7 +13,8 @@ npm start
 ```
 
 Set `MONGO_URI` in the repository-root `.env` to connect to your MongoDB
-server. `MONGO_DB_NAME` selects the database and defaults to `vidTube`. The
+server. `MONGO_DB_NAME` selects the database and defaults to `vidTube` when absent.
+An explicit name must be non-empty and must not contain whitespace. The
 MongoDB server selection defaults to 8 seconds; `MONGO_CONNECT_TIMEOUT_MS`
 can configure a 1000–60000 millisecond timeout. The
 API listens on `PORT` (default `4000`) after connecting to MongoDB. Set

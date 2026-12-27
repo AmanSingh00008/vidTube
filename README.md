@@ -9,7 +9,6 @@ Use Node.js 22 or newer and an accessible MongoDB instance.
 ```sh
 npm ci
 cp .env.example .env
-npm start
 ```
 
 Set `MONGO_URI` in the repository-root `.env` to connect to your MongoDB
@@ -18,8 +17,10 @@ An explicit name must be non-empty and must not contain whitespace. The
 MongoDB server selection defaults to 8 seconds; `MONGO_CONNECT_TIMEOUT_MS`
 can configure a 1000–60000 millisecond timeout. The
 API listens on `PORT` (default `4000`) after connecting to MongoDB. Set
-`CORS_ORIGIN` to your browser client's origin. Use your own token secrets for
-local authentication work, and never commit the `.env` file.
+`CORS_ORIGIN` to your browser client's origin. The sample config supports local
+health checks; account authentication and remote uploads require additional
+private configuration, not included in the sample. Never commit `.env` or local
+variants containing credentials. After editing `.env`, run `npm start`.
 
 ```sh
 curl --fail http://localhost:4000/api/v1/healthcheck

@@ -4,11 +4,25 @@ function installShutdown(server, disconnect, {
 } = {}) {
   let pending;
   function reportFailure(error) {
-    try { onFailure(error); } catch { process.exitCode = 1; }
+    try {
+      const reported = onFailure(error);
+      // A diagnostics callback may use an asynchronous sink. Treat either
+      // kind of failure as a nonzero exit without delaying cleanup.
+      if (reported && typeof reported.then === "function") {
+        Promise.resolve(reported).catch(() => { process.exitCode = 1; });
+      }
+    } catch { process.exitCode = 1; }
   }
   function shutdown() {
     if (pending) return pending;
-    pending = (async () => {
+    // Store the shared promise before invoking any callback. An onDrain
+    // hook or server close callback may synchronously trigger shutdown again.
+    let resolvePending, rejectPending;
+    pending = new Promise((resolve, reject) => {
+      resolvePending = resolve;
+      rejectPending = reject;
+    });
+    (async () => {
       // Readiness must fail before beginning to drain existing connections.
       try { onDrain(); } catch (error) { reportFailure(error); }
       const timer = setTimeout(() => {
@@ -30,7 +44,7 @@ function installShutdown(server, disconnect, {
         signals.off("SIGINT", shutdown);
         signals.off("SIGTERM", shutdown);
       }
-    })();
+    })().then(resolvePending, rejectPending);
     return pending;
   }
   signals.on("SIGINT", shutdown);

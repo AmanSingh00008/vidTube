@@ -149,3 +149,45 @@ test("failure to signal drain does not skip shutdown cleanup", async () => {
   await shutdown();
   assert.deepEqual(events, ["drain signal failed", "close", "disconnect"]);
 });
+
+test("a reentrant shutdown from the drain hook shares the original operation", async () => {
+  const signals = new EventEmitter();
+  let drains = 0;
+  let nested;
+  let closes = 0;
+  let disconnects = 0;
+  const server = { close(callback) { closes++; callback(); } };
+  const shutdown = installShutdown(server, async () => { disconnects++; }, {
+    signals,
+    onDrain() {
+      drains++;
+      // A hook can trigger another shutdown call while reporting drain.
+      if (drains === 1) nested = shutdown();
+    },
+  });
+  const pending = shutdown();
+  await Promise.all([pending, nested]);
+  assert.equal(nested, pending);
+  assert.equal(drains, 1);
+  assert.equal(closes, 1);
+  assert.equal(disconnects, 1);
+  assert.equal(signals.listenerCount("SIGTERM"), 0);
+});
+
+test("rejected asynchronous shutdown reports do not prevent disconnect or leak rejections", async t => {
+  const previousExit = process.exitCode;
+  t.after(() => { process.exitCode = previousExit; });
+  const signals = new EventEmitter();
+  let disconnects = 0;
+  let reports = 0;
+  const shutdown = installShutdown({ close(callback) { callback(new Error("close failed")); } },
+    async () => { disconnects++; }, {
+      signals, async onFailure() { reports++; throw new Error("remote diagnostic failed"); },
+    });
+  await shutdown();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(disconnects, 1);
+  assert.equal(reports, 1);
+  assert.equal(process.exitCode, 1);
+  assert.equal(signals.listenerCount("SIGTERM"), 0);
+});

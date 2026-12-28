@@ -31,7 +31,9 @@ async function start() {
     listener.once("listening", onListening);
     listener.once("error", onError);
   });
-  installShutdown(server, () => mongoose.disconnect());
+  installShutdown(server, () => mongoose.disconnect(), {
+    onDrain: () => { app.locals.draining = true; },
+  });
   console.log(`vidTube API listening on port ${port}.`);
 }
 

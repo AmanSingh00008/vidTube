@@ -20,3 +20,21 @@ test("readiness dynamically reports connection and cache policy", () => {
     { code: 200, statusCode: 200, data: "READY", message: "Database connected", success: true },
   ]);
 });
+
+test("draining readiness returns 503 without probing the database", () => {
+  let checks = 0;
+  const handler = readinessProbe(() => { checks++; return true; });
+  const headers = {};
+  const res = {
+    set(name, value) { headers[name] = value; return this; },
+    status(code) { this.code = code; return this; },
+    end(body) { this.body = JSON.parse(body); return this; },
+  };
+  handler({ app: { locals: { draining: true } } }, res);
+  assert.equal(res.code, 503);
+  assert.equal(res.body.message, "Application draining");
+  assert.equal(res.body.data, "NOT_READY");
+  assert.equal(headers["Retry-After"], "5");
+  assert.equal(headers["Cache-Control"], "no-store");
+  assert.equal(checks, 0);
+});

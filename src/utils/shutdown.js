@@ -1,5 +1,5 @@
 function installShutdown(server, disconnect, {
-  signals = process, timeoutMs = 10000,
+  signals = process, timeoutMs = 10000, onDrain = () => {},
   onFailure = () => { process.exitCode = 1; },
 } = {}) {
   let pending;
@@ -9,6 +9,8 @@ function installShutdown(server, disconnect, {
   function shutdown() {
     if (pending) return pending;
     pending = (async () => {
+      // Readiness must fail before beginning to drain existing connections.
+      try { onDrain(); } catch (error) { reportFailure(error); }
       const timer = setTimeout(() => {
         try { server.closeAllConnections?.(); } catch (error) { reportFailure(error); }
       }, timeoutMs);

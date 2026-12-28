@@ -117,3 +117,35 @@ test("grace expiry terminates an unfinished HTTP response before disconnecting",
   assert.equal(disconnected, true);
   assert.equal(server.listening, false);
 });
+
+test("shutdown signals drain before stopping acceptance and only once", async () => {
+  const signals = new EventEmitter();
+  const events = [];
+  let finish;
+  const server = {
+    close(cb) { events.push("close"); finish = cb; },
+    closeIdleConnections() { events.push("idle"); },
+  };
+  const shutdown = installShutdown(server, async () => { events.push("disconnect"); }, {
+    signals, onDrain: () => events.push("drain"),
+  });
+  const pending = shutdown();
+  assert.equal(shutdown(), pending);
+  signals.emit("SIGTERM");
+  assert.deepEqual(events, ["drain", "close", "idle"]);
+  finish();
+  await pending;
+  assert.deepEqual(events, ["drain", "close", "idle", "disconnect"]);
+});
+
+test("failure to signal drain does not skip shutdown cleanup", async () => {
+  const events = [];
+  const server = { close(cb) { events.push("close"); cb(); } };
+  const shutdown = installShutdown(server, async () => { events.push("disconnect"); }, {
+    signals: new EventEmitter(),
+    onDrain() { throw new Error("drain signal failed"); },
+    onFailure(error) { events.push(error.message); },
+  });
+  await shutdown();
+  assert.deepEqual(events, ["drain signal failed", "close", "disconnect"]);
+});

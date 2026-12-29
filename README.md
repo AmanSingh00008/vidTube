@@ -53,6 +53,7 @@ unexpected 500 errors without the request body or token values.
 
 On SIGTERM or SIGINT, readiness immediately reports `503` during draining even if MongoDB remains connected. vidTube drains HTTP requests (ten-second grace period)
 and disconnects from MongoDB.
+New application requests arriving on existing connections during draining receive a non-cacheable 503 and the connection closes; health probes remain available.
 
 HTTP receive timeouts are explicit: 15 seconds for headers, 300 seconds for the complete request, and 5 seconds of idle keep-alive time. Node checks incomplete connections every second so receive deadlines are enforced on a shorter sweep than its default 30 seconds. These are transport receive limits, not application execution deadlines.
 

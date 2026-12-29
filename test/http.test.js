@@ -93,3 +93,17 @@ test("health probes support HEAD and reject malformed unsupported methods before
     assert.equal((await response.json()).message, "Method not allowed");
   }
 });
+
+test("app rejects new work before body parsing when draining", async t => {
+  app.locals.draining = true;
+  t.after(() => { delete app.locals.draining; });
+  const response = await fetch(`${base}/api/v1/users/login`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: "{",
+  });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), "5");
+  assert.equal(response.headers.get("connection"), "close");
+  assert.deepEqual(await response.json(), { statusCode: 503, success: false, data: null, message: "Application is shutting down", errors: [] });
+  const health = await fetch(`${base}/api/v1/healthcheck`);
+  assert.equal(health.status, 200);
+});

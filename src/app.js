@@ -8,6 +8,7 @@ import { errorHandler } from './middlewares/error.middlewares.js';
 import { ApiError } from './utils/ApiError.js';
 import healthcheckRouter from './routes/healthcheck.routes.js';
 import userRouter from './routes/user.routes.js';
+import { drainGuard } from "./utils/drainGuard.js";
 const app = express();
 app.disable("x-powered-by");
 app.use("/api", apiHeaders, requestId, createResponseTiming());
@@ -20,6 +21,9 @@ app.use(cors({
 // Probes do not consume request bodies. Reject unsupported probe methods
 // before a body parser can return an unrelated malformed-body error.
 app.use("/api/v1/healthcheck", healthcheckRouter);
+
+// Health probes remain available while draining; application work does not.
+app.use(drainGuard);
 
 // common middlewares
 app.use(express.json({limit: '16kb'}));

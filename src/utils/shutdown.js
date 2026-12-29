@@ -24,7 +24,15 @@ function installShutdown(server, disconnect, {
     });
     (async () => {
       // Readiness must fail before beginning to drain existing connections.
-      try { onDrain(); } catch (error) { reportFailure(error); }
+      try {
+        const reported = onDrain();
+        // State changes that stop new work must happen synchronously. If the
+        // hook also returns an asynchronous notification, observe its failure
+        // without waiting for the sink or leaking an unhandled rejection.
+        if (reported && typeof reported.then === "function") {
+          Promise.resolve(reported).catch(reportFailure);
+        }
+      } catch (error) { reportFailure(error); }
       const timer = setTimeout(() => {
         try { server.closeAllConnections?.(); } catch (error) { reportFailure(error); }
       }, timeoutMs);

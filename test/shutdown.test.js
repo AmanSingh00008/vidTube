@@ -191,3 +191,28 @@ test("rejected asynchronous shutdown reports do not prevent disconnect or leak r
   assert.equal(process.exitCode, 1);
   assert.equal(signals.listenerCount("SIGTERM"), 0);
 });
+
+
+test("asynchronous drain notification failure is reported without blocking cleanup", async () => {
+  const events = [];
+  const signals = new EventEmitter();
+  let rejectDrain;
+  const notification = new Promise((_resolve, reject) => { rejectDrain = reject; });
+  const server = { close(callback) { events.push("close"); callback(); } };
+  const shutdown = installShutdown(server, async () => { events.push("disconnect"); }, {
+    signals,
+    onDrain() { events.push("drain"); return notification; },
+    onFailure(error) { events.push(error.message); },
+  });
+  const pending = shutdown();
+  const timeout = new Promise((_resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("shutdown waited for drain notifier")), 1000);
+    timer.unref();
+  });
+  await Promise.race([pending, timeout]);
+  assert.deepEqual(events, ["drain", "close", "disconnect"]);
+  assert.equal(signals.listenerCount("SIGTERM"), 0);
+  rejectDrain(new Error("async drain notification failed"));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events, ["drain", "close", "disconnect", "async drain notification failed"]);
+});

@@ -24,11 +24,11 @@ const generateAccessAndRefreshToken = async (userId) => {
 };
 
 const registerUser = asyncHandler(async (req, res) => {
-  const { fullname, email, username, password } = req.body;
+  const { fullname, email, username, password } = req.body ?? {};
 
   //validate user input
   if (
-    [fullname, username, email, password].some((field) => field?.trim() === "")
+    ![fullname, username, email, password].every((field) => typeof field === "string" && field.trim().length > 0)
   ) {
     throw new ApiError(400, "All fields are required");
   }
@@ -80,9 +80,9 @@ const registerUser = asyncHandler(async (req, res) => {
 });
 
 const loginUser = asyncHandler(async (req, res) => {
-  const { email, username, password } = req.body;
+  const { email, password } = req.body ?? {};
 
-  if (!email || !password) {
+  if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
     throw new ApiError(400, "Email and password are required");
   }
 

@@ -39,7 +39,7 @@ npm test
 
 The tests start the app on an ephemeral loopback port. They cover the health
 response, unknown routes, missing login fields and a signed-out account request.
-They do not require MongoDB, Cloudinary, or credentials.
+They do not require MongoDB, Cloudinary, or credentials. Account input tests also confirm missing and non-string registration/login fields are rejected before database lookup.
 
 ## Project status
 
